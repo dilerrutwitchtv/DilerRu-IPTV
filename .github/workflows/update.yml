@@ -1,0 +1,33 @@
+name: DilerRu IPTV Auto Update
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download playlist
+        run: |
+          curl -fL --retry 3 --max-time 120 "https://iptv-org.github.io/iptv/index.m3u" -o playlist.tmp
+          grep -q '^#EXTM3U' playlist.tmp
+          grep -q '^#EXTINF' playlist.tmp
+          mv playlist.tmp playlist.m3u
+
+      - name: Publish playlist
+        run: |
+          git config user.name "DilerRu-IPTV-Bot"
+          git config user.email "actions@github.com"
+          git add playlist.m3u
+          if ! git diff --cached --quiet; then
+            git commit -m "Automatic IPTV update"
+            git push
+          fi
+          
